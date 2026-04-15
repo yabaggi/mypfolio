@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Fraunces:ital,wght@0,300;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --surface: #17171a;
+    --border: #2a2a2f;
+    --accent: #b8ff57;
+    --accent-dim: #8abf3e;
+    --text: #e8e8ea;
+    --muted: #6b6b75;
+    --danger: #ff5f5f;
+    --radius: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* ── Header ── */
+  header {
+    max-width: 740px;
+    margin: 0 auto 2.5rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.2rem;
+  }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  header h1 span { color: var(--accent); }
+  header p {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  /* ── Layout ── */
+  main { max-width: 740px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.4rem; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.5rem;
+  }
+  .card-title {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  /* ── Fields ── */
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+  input[type="text"],
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 0.55rem 0.75rem;
+    outline: none;
+    transition: border-color 0.15s;
+    resize: vertical;
+  }
+  input[type="text"]:focus,
+  textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 90px; }
+  textarea.code { min-height: 130px; font-size: 0.75rem; line-height: 1.5; }
+
+  /* ── Project rows ── */
+  .projects-list { display: flex; flex-direction: column; gap: 1rem; }
+  .project-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    position: relative;
+  }
+  .project-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+  .btn-remove {
+    position: absolute;
+    top: 0.8rem; right: 0.9rem;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--danger);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.5rem;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+  }
+  .btn-remove:hover { opacity: 1; }
+
+  .btn-add {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    padding: 0.7rem;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+    margin-top: 0.75rem;
+  }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(184,255,87,0.04); }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .upload-zone .icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+  .upload-zone p { font-size: 0.8rem; color: var(--muted); }
+  .upload-zone p strong { color: var(--text); }
+  .file-name {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-size: 0.72rem;
+    color: var(--accent);
+    background: rgba(184,255,87,0.08);
+    border-radius: 4px;
+    padding: 0.2rem 0.6rem;
+  }
+
+  /* ── Actions ── */
+  .actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+  .btn-patch {
+    flex: 1;
+    background: var(--accent);
+    color: #0e0e10;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.8rem 1.4rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+  .btn-patch:hover { background: var(--accent-dim); }
+  .btn-patch:active { transform: scale(0.98); }
+  .btn-patch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .status {
+    font-size: 0.72rem;
+    color: var(--muted);
+    flex: 1;
+    text-align: right;
+  }
+  .status.ok { color: var(--accent); }
+  .status.err { color: var(--danger); }
+
+  /* ── Tip box ── */
+  .tip {
+    background: rgba(184,255,87,0.05);
+    border: 1px solid rgba(184,255,87,0.15);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .tip strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Portfolio <span>Editor</span></h1>
+  <p>index.html patcher</p>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="card-title">01 — Upload your index.html</div>
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept=".html,.htm">
+      <div class="icon">📄</div>
+      <p><strong>Click to choose</strong> or drag &amp; drop</p>
+      <p>your portfolio index.html</p>
+      <span class="file-name" id="fileName" style="display:none"></span>
+    </div>
+  </div>
+
+  <!-- Basic Info -->
+  <div class="card">
+    <div class="card-title">02 — Basic info</div>
+    <div class="field">
+      <label>Full name (replaces "John Doe" everywhere)</label>
+      <input type="text" id="name" placeholder="Jane Smith">
+    </div>
+    <div class="field">
+      <label>Hero bio (short one-liner)</label>
+      <input type="text" id="heroBio" placeholder="A passionate Full Stack Developer…">
+    </div>
+  </div>
+
+  <!-- About Me -->
+  <div class="card">
+    <div class="card-title">03 — About me HTML</div>
+    <div class="field">
+      <label>Paste raw HTML paragraphs (go inside .about__content-details)</label>
+      <textarea class="code" id="aboutBio" placeholder='<p class="about__content-details-para">
+  Hey! I&apos;m <strong>Jane Smith</strong>…
+</p>'></textarea>
+    </div>
+  </div>
+
+  <!-- Projects -->
+  <div class="card">
+    <div class="card-title">04 — Projects</div>
+    <div class="projects-list" id="projectsList"></div>
+    <button class="btn-add" id="addProject">+ add project</button>
+  </div>
+
+  <!-- Actions -->
+  <div class="card">
+    <div class="card-title">05 — Patch &amp; download</div>
+    <div class="tip">
+      <strong>How it works:</strong> uploads your HTML, applies the same regex replacements
+      as the Node.js script, then downloads the patched file — nothing leaves your device.
+    </div>
+    <br>
+    <div class="actions">
+      <button class="btn-patch" id="patchBtn" disabled>⚡ Patch &amp; Download</button>
+      <span class="status" id="status">upload a file first</span>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  /* ── State ── */
+  let originalHTML = null;
+  let projects = [
+    { title: 'E-commerce Platform', desc: 'A full-featured online store with secure payments, real-time inventory, and an admin dashboard.' },
+    { title: 'Weather App', desc: 'A sleek weather tracking application using OpenWeather API with interactive forecasts.' },
+    { title: 'Task Manager', desc: 'A collaborative productivity tool featuring drag-and-drop task management and real-time updates.' }
+  ];
+
+  /* ── Render project rows ── */
+  function renderProjects() {
+    const list = document.getElementById('projectsList');
+    list.innerHTML = '';
+    projects.forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'project-item';
+      div.innerHTML = `
+        <div class="project-label">Project ${i + 1}</div>
+        <button class="btn-remove" data-i="${i}">remove</button>
+        <div class="field">
+          <label>Title</label>
+          <input type="text" data-proj="${i}" data-field="title" value="${escAttr(p.title)}" placeholder="Project title">
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <textarea data-proj="${i}" data-field="desc" rows="2">${esc(p.desc)}</textarea>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function escAttr(s) { return s.replace(/"/g, '&quot;'); }
+  function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  /* ── Project events ── */
+  document.getElementById('projectsList').addEventListener('input', e => {
+    const el = e.target;
+    const i = el.dataset.proj;
+    const f = el.dataset.field;
+    if (i !== undefined && f) projects[+i][f] = el.value;
+  });
+
+  document.getElementById('projectsList').addEventListener('click', e => {
+    const btn = e.target.closest('.btn-remove');
+    if (btn) {
+      projects.splice(+btn.dataset.i, 1);
+      renderProjects();
+    }
+  });
+
+  document.getElementById('addProject').addEventListener('click', () => {
+    projects.push({ title: '', desc: '' });
+    renderProjects();
+    // scroll to new item
+    document.getElementById('projectsList').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  renderProjects();
+
+  /* ── File upload ── */
+  const fileInput = document.getElementById('fileInput');
+  const uploadZone = document.getElementById('uploadZone');
+  const fileNameEl = document.getElementById('fileName');
+  const patchBtn = document.getElementById('patchBtn');
+  const statusEl = document.getElementById('status');
+
+  fileInput.addEventListener('change', () => readFile(fileInput.files[0]));
+
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag');
+    readFile(e.dataTransfer.files[0]);
+  });
+
+  function readFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      originalHTML = ev.target.result;
+      fileNameEl.textContent = file.name;
+      fileNameEl.style.display = 'inline-block';
+      patchBtn.disabled = false;
+      setStatus('ready to patch', '');
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function setStatus(msg, type) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status ' + type;
+  }
+
+  /* ── Patch logic (mirrors the Node.js script exactly) ── */
+  patchBtn.addEventListener('click', () => {
+    if (!originalHTML) return;
+
+    const name    = document.getElementById('name').value.trim();
+    const heroBio = document.getElementById('heroBio').value.trim();
+    const aboutBio = document.getElementById('aboutBio').value;
+
+    if (!name) { setStatus('name is required', 'err'); return; }
+
+    let html = originalHTML;
+
+    // 1. Replace Name globally
+    html = html.replace(/John Doe/g, name);
+
+    // 2. Replace Hero Bio
+    if (heroBio) {
+      html = html.replace(
+        /(<div class="home-hero__info">\s*<p class="text-primary">)([\s\S]*?)(<\/p>\s*<\/div>)/,
+        `$1\n            ${heroBio}\n          $3`
+      );
+    }
+
+    // 3. Replace About Bio
+    if (aboutBio.trim()) {
+      html = html.replace(
+        /(<div class="about__content-details">)([\s\S]*?)(<\/div>)/,
+        `$1${aboutBio}            $3`
+      );
+    }
+
+    // 4. Replace Projects
+    projects.forEach((project, index) => {
+      if (!project.title && !project.desc) return;
+      const projectNum = index + 1;
+
+      const titleRegex = new RegExp(
+        `(<h3 class="projects__row-content-title">)Project ${projectNum}(<\/h3>)`
+      );
+      html = html.replace(titleRegex, `$1${project.title}$2`);
+
+      if (project.desc) {
+        const descRegex = new RegExp(
+          `(<h3 class="projects__row-content-title">${escapeRegex(project.title)}<\\/h3>\\s*<p class="projects__row-content-desc">)([\\s\\S]*?)(<\\/p>)`
+        );
+        html = html.replace(descRegex, `$1\n                ${project.desc}\n              $3`);
+      }
+    });
+
+    download(html, 'index.html');
+    setStatus('✓ patched & downloaded!', 'ok');
+  });
+
+  function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function download(content, filename) {
+    const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+</script>
+</body>
+</html>
+
